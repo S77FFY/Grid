@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<!-- Copyright (c) 2026 Ben Stiff @ Room46.uk. All rights reserved.
+     No copying, modifying or rehosting without permission. -->
+<html lang="en" data-build="GRID·Ben Stiff @ Room46.uk·1.0.31·2026-12-30·g45p2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
@@ -9,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Grid">
 <meta name="app-repo" content="Grid">
-<meta name="app-version" content="1.0.30">
+<meta name="app-version" content="1.0.31">
 <title>Grid</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,12 +20,21 @@
   :root{
     --bg:#000;
     --tile:#111214;
-    --neon:#35b6f2;
-    --neon-soft:rgba(53,182,242,.55);
-    --neon-dim:rgba(53,182,242,.16);
+    --rgb:53,182,242;                      /* page 1: neon blue */
+    --bright:#7fd8ff;
+    --neon:rgb(var(--rgb));
+    --neon-soft:rgba(var(--rgb),.55);
+    --neon-dim:rgba(var(--rgb),.16);
     --ink:#dff4ff;
     --muted:#6f8894;
     --gold:#ffd700;
+  }
+  .blue{--rgb:53,182,242;--bright:#7fd8ff}
+  .lime{--rgb:150,255,30;--bright:#ccff8a}  /* page 2: lime green */
+  .blue,.lime{
+    --neon:rgb(var(--rgb));
+    --neon-soft:rgba(var(--rgb),.55);
+    --neon-dim:rgba(var(--rgb),.16);
   }
 
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -39,7 +50,7 @@
     height:100vh;
     height:100dvh;
     padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 6px)
-            calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 6px);
+            calc(env(safe-area-inset-bottom) + 15px) calc(env(safe-area-inset-left) + 6px);
     -webkit-font-smoothing:antialiased;
   }
 
@@ -62,7 +73,7 @@
     color:var(--ink);
     padding:6px;
     overflow:hidden;
-    box-shadow:0 0 6px var(--neon-soft), 0 0 18px var(--neon-soft), inset 0 0 10px rgba(53,182,242,.12);
+    box-shadow:0 0 6px var(--neon-soft), 0 0 18px var(--neon-soft), inset 0 0 10px rgba(var(--rgb),.12);
     transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
   }
 
@@ -76,17 +87,17 @@
     text-transform:uppercase;
     color:#fff;
     white-space:normal;
-    overflow-wrap:break-word;
+    overflow-wrap:normal;                  /* never split a word: fitLabels() shrinks it */
     word-break:normal;
     hyphens:none;
-    text-shadow:0 0 8px rgba(53,182,242,.45);
+    text-shadow:0 0 8px rgba(var(--rgb),.45);
   }
 
   a.tile:hover,
   a.tile:focus-visible{
     transform:translateY(-2px);
-    border-color:#7fd8ff;
-    box-shadow:0 0 10px #7fd8ff, 0 0 30px var(--neon-soft), inset 0 0 16px rgba(53,182,242,.22);
+    border-color:var(--bright);
+    box-shadow:0 0 10px var(--bright), 0 0 30px var(--neon-soft), inset 0 0 16px rgba(var(--rgb),.22);
     outline:none;
   }
   a.tile:focus-visible{border-color:#fff}
@@ -96,7 +107,7 @@
   .tile.pending{
     border-style:dashed;
     border-color:var(--neon-soft);
-    box-shadow:0 0 4px var(--neon-dim), inset 0 0 8px rgba(53,182,242,.06);
+    box-shadow:0 0 4px var(--neon-dim), inset 0 0 8px rgba(var(--rgb),.06);
     color:var(--muted);
   }
   .tile.pending .label{text-shadow:none;font-weight:400}
@@ -114,6 +125,13 @@
     box-shadow:0 0 10px #ffe75e, 0 0 30px rgba(255,215,0,.5), inset 0 0 16px rgba(255,215,0,.2);
   }
 
+  /* Arrows between pages, in the colour of the page they lead to */
+  .tile.arrow svg{
+    width:52%;height:52%;fill:none;stroke:var(--bright);stroke-width:2.6;
+    stroke-linecap:round;stroke-linejoin:round;
+    filter:drop-shadow(0 0 5px var(--neon));
+  }
+
   /* Unused slots */
   .tile.empty{
     border-color:var(--neon-dim);
@@ -129,6 +147,13 @@
     opacity:.3; pointer-events:none; user-select:none;
   }
 
+  #credit{
+    position:fixed;
+    left:calc(env(safe-area-inset-left) + 6px);
+    bottom:calc(env(safe-area-inset-bottom) + 3px);
+    opacity:.3; pointer-events:none;
+  }
+
   @media (prefers-reduced-motion:reduce){
     .tile{transition:none}
     a.tile:hover,a.tile:focus-visible{transform:none}
@@ -138,14 +163,17 @@
 <body>
 
 <main class="grid" id="grid" aria-label="Launcher"></main>
-<div id="stamp">GRID v1.0.30</div>
+<canvas id="credit" role="img" aria-label="© 2026 Ben Stiff @ Room46.uk"></canvas>
+<div id="stamp">GRID v1.0.31</div>
 
 <script>
 /* ─────────────────────────────────────────────────────────────
    ADD YOUR PAGES HERE
    Each entry: { name: "Shown on the tile", url: "https://..." }
    Leave url as "" to reserve the slot until the link exists.
-   Add a line and it fills the next square. Max 45.
+   Add a line and it fills the next square. When page 1 is full,
+   the next one starts page 2 by itself.
+   A | in the name forces a new line: "whoowns|darts".
    ───────────────────────────────────────────────────────────── */
 const LINKS = [
   /*{ name: "Room 46",      url: "https://small-boat-e0d9.ben-stiff.workers.dev" },
@@ -185,10 +213,10 @@ const LINKS = [
   { name: "singularity",  url: "https://s77ffy.github.io/singularity/index.html" },
   { name: "primes",  url: "https://s77ffy.github.io/prime-spiral/index.html" },
   { name: "warp-swarm",  url: "https://s77ffy.github.io/warp-swarm/index.html" },
-  { name: "whoownsfootball",  url: "https://s77ffy.github.io/whoownsfootball/index.html" },
+  { name: "whoowns|football",  url: "https://s77ffy.github.io/whoownsfootball/index.html" },
   { name: "foldlight",  url: "https://s77ffy.github.io/foldlight/index.html" },
   { name: "lenham-arrows",  url: "https://s77ffy.github.io/lenham-arrows/index.html" },
-  { name: "whoownsdarts",  url: "https://s77ffy.github.io/whoownsdarts/index.html" }
+  { name: "whoowns|darts",  url: "https://s77ffy.github.io/whoownsdarts/index.html" }
 ];
 
 /* Keep same-site links inside the home-screen app instead of handing
@@ -204,45 +232,94 @@ if (("standalone" in navigator) && navigator.standalone){
   }, false);
 }
 
+/* Domain lock, off while LOCK_HOST is empty. */
+const LOCK_HOST = "";                          // e.g. "s77ffy.github.io"
+const HOME_URL  = "";                          // e.g. "https://room46.uk"
+const LOCKED = !!LOCK_HOST && location.protocol !== "file:" &&
+  !["localhost", "127.0.0.1", LOCK_HOST].includes(location.hostname);
+
 const COLS = 5, ROWS = 9, SLOTS = COLS * ROWS;
-const CENTRE = Math.floor(SLOTS / 2);          // square 23 of 45 — dead centre
+const CENTRE = Math.floor(SLOTS / 2);          // square 23 of 45, dead centre
+const NEXT = SLOTS - 1;                        // bottom right: on to the next page
+const BACK = SLOTS - COLS;                     // bottom left: back a page (page 2 onwards)
+const THEMES = ["blue", "lime"];               // page 1, page 2, then alternating
 const COFFEE_URL = "https://buymeacoffee.com/benstiffi";
 const grid = document.getElementById("grid");
+
+/* Page 1 holds 43 apps (coffee + next). Later pages hold 42 (coffee + back + next). */
+const FIRST = SLOTS - 2, LATER = SLOTS - 3;
+const PAGES = Math.max(2, 1 + Math.ceil((LINKS.length - FIRST) / LATER));
+const theme = p => THEMES[(p - 1) % THEMES.length];
 
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 }
+function currentPage(){
+  const m = location.hash.match(/^#p(\d+)$/);
+  return m ? Math.min(PAGES, Math.max(1, +m[1])) : 1;
+}
+function link(cls, href){
+  const el = document.createElement("a");
+  el.className = "tile " + cls;
+  el.href = href;
+  return el;
+}
+function arrow(to, dir){
+  const el = link("arrow " + theme(to), "#p" + to);
+  el.setAttribute("aria-label", (dir > 0 ? "Next" : "Previous") + " page");
+  el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+    (dir > 0 ? "M3 12h17M13 5l7 7-7 7" : "M21 12H4M11 5l-7 7 7 7") + '"/></svg>';
+  return el;
+}
 
-for (let i = 0; i < SLOTS; i++){
-  if (i === CENTRE){
-    const c = document.createElement("a");
-    c.className = "tile coffee";
-    c.href = COFFEE_URL;
-    c.target = "_blank";
-    c.rel = "noopener";
-    c.dataset.gc = "coffee";
-    c.innerHTML = '<span class="label"><span class="cup">&#9749;</span>Buy me a coffee</span>';
-    grid.appendChild(c);
-    continue;
+function build(){
+  const page = currentPage();
+  document.documentElement.className = theme(page);
+  grid.textContent = "";
+  let n = page === 1 ? 0 : FIRST + (page - 2) * LATER;   // first app on this page
+
+  for (let i = 0; i < SLOTS; i++){
+    let el;
+    if (i === CENTRE){
+      el = link("coffee", COFFEE_URL);
+      el.target = "_blank";
+      el.rel = "noopener";
+      el.dataset.gc = "coffee";
+      el.innerHTML = '<span class="label"><span class="cup">&#9749;</span>Buy me a coffee</span>';
+    } else if (i === NEXT && page < PAGES){
+      el = arrow(page + 1, 1);
+    } else if (i === BACK && page > 1){
+      el = arrow(page - 1, -1);
+    } else {
+      const item = i === NEXT ? null : LINKS[n++];
+      if (item && item.url){
+        el = link("", item.url);
+        el.dataset.gc = item.name.replace(/\|/g, "");
+      } else {
+        el = document.createElement("div");
+        el.className = "tile " + (item ? "pending" : "empty");
+        if (item) el.title = "Link not added yet";
+        else el.setAttribute("aria-hidden", "true");
+      }
+      if (item) el.innerHTML = '<span class="label">' + escapeHtml(item.name).replace(/\|/g, "<br>") + '</span>';
+    }
+    grid.appendChild(el);
   }
-  const item = LINKS[i >= CENTRE ? i - 1 : i];
-  let el;
-  if (item && item.url){
-    el = document.createElement("a");
-    el.className = "tile";
-    el.href = item.url;
-    el.dataset.gc = item.name;
-  } else if (item){
-    el = document.createElement("div");
-    el.className = "tile pending";
-    el.title = "Link not added yet";
-  } else {
-    el = document.createElement("div");
-    el.className = "tile empty";
-    el.setAttribute("aria-hidden","true");
-  }
-  if (item) el.innerHTML = '<span class="label">' + escapeHtml(item.name) + '</span>';
-  grid.appendChild(el);
+}
+
+/* Credit line, drawn rather than typed. */
+function drawCredit(){
+  const c = document.getElementById("credit"), x = c.getContext("2d");
+  const d = window.devicePixelRatio || 1, font = "8px 'Share Tech Mono',monospace";
+  const text = "\u00a9 2026 Ben Stiff @ Room46.uk";
+  x.font = font;
+  const w = Math.ceil(x.measureText(text).width) + 2, h = 10;
+  c.width = w * d; c.height = h * d;
+  c.style.width = w + "px"; c.style.height = h + "px";
+  x.scale(d, d);
+  x.font = font; x.textBaseline = "middle";
+  x.fillStyle = "rgb(" + getComputedStyle(document.documentElement).getPropertyValue("--rgb") + ")";
+  x.fillText(text, 0, h / 2);
 }
 
 /* Size the 5 x 9 grid of squares to the largest that fits the screen. */
@@ -291,9 +368,16 @@ function fitLabels(cell){
   });
 }
 
-function relayout(){ fitLabels(fitGrid()); }
+function relayout(){ fitLabels(fitGrid()); drawCredit(); }
+function show(){ build(); relayout(); }
 
-relayout();
+if (LOCKED){
+  document.body.innerHTML = '<p style="text-align:center;padding:20px">Unofficial copy \u2014 play the real one at<br><a style="color:#7fd8ff" href="' +
+    escapeHtml(HOME_URL) + '">' + escapeHtml(HOME_URL) + '</a></p>';
+  throw new Error("unofficial copy");
+}
+show();
+addEventListener("hashchange", show);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
 
 let t;
